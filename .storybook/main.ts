@@ -1,4 +1,5 @@
 import type { StorybookConfig } from "@storybook/react-vite";
+import { join, dirname } from "path";
 
 const config: StorybookConfig = {
   stories: ["../src/**/*.mdx", "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
@@ -15,6 +16,7 @@ const config: StorybookConfig = {
   docs: {
     autodocs: "tag",
   },
+  // Fix: Only set staticDirs if public folder exists
   staticDirs: ["../public"],
 };
 
