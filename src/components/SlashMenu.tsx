@@ -90,7 +90,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
       role="menu"
       aria-label="Slash command menu"
       className="
-        fixed
+        absolute
         bg-white
         border border-gray-300
         rounded-lg
@@ -102,8 +102,8 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
         py-2
       "
       style={{
-        top: position.top,
-        left: position.left,
+        top: `${position.top}px`,
+        left: `${position.left}px`,
       }}
     >
       {filter && (

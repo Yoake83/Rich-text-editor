@@ -1,12 +1,10 @@
-
 import React, { useState } from 'react';
-import { Editor } from './components/Editor';
+import { SimpleEditor } from './components/SimpleEditor';
 import { CollaborationPanel } from './components/CollaborationPanel';
-import type { Node } from './editor/core/schema';
 
 function App() {
   const [mode, setMode] = useState<'single' | 'collab'>('single');
-  const [content, setContent] = useState<Node | null>(null);
+  const [content, setContent] = useState<string>('');
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -56,17 +54,8 @@ function App() {
         {mode === 'single' ? (
           <div className="space-y-6">
             <div className="bg-white rounded-lg shadow-sm p-6">
-              <Editor onChange={setContent} />
+              <SimpleEditor onChange={setContent} />
             </div>
-
-            {content && (
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <h2 className="text-lg font-semibold mb-4">Document JSON</h2>
-                <pre className="bg-gray-100 p-4 rounded-lg overflow-auto text-sm">
-                  {JSON.stringify(content, null, 2)}
-                </pre>
-              </div>
-            )}
 
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <h3 className="font-semibold text-blue-900 mb-2">
@@ -75,8 +64,8 @@ function App() {
               <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
                 <li>Press <kbd className="px-2 py-1 bg-white rounded">Ctrl+B</kbd> for bold</li>
                 <li>Press <kbd className="px-2 py-1 bg-white rounded">/</kbd> to open slash menu</li>
-                <li>Use <kbd className="px-2 py-1 bg-white rounded">Tab</kbd> to navigate toolbar</li>
-                <li>All features work with keyboard only</li>
+                <li>Use toolbar buttons for formatting</li>
+                <li>All features work with keyboard</li>
               </ul>
             </div>
           </div>

@@ -172,14 +172,18 @@ const ToolbarItemComponent: React.FC<ToolbarItemComponentProps> = ({
         focus:ring-2
         focus:ring-blue-500
         transition-colors
+        flex items-center gap-1
         ${isActive ? 'bg-gray-300' : 'bg-transparent'}
       `}
       aria-label={item.label}
       aria-pressed={isActive}
       title={item.label}
     >
-      {item.icon && <span aria-hidden="true">{item.icon}</span>}
-      {!item.icon && item.label}
+      {item.icon ? (
+        <span className="text-base font-bold" aria-hidden="true">{item.icon}</span>
+      ) : (
+        <span>{item.label}</span>
+      )}
     </button>
   );
 };

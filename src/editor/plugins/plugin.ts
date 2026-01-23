@@ -2,6 +2,7 @@
 
 import type { Node, Schema } from '../core/schema';
 import type { EditorState } from '../core/document';
+import * as commands from '../core/commands';
 
 export interface KeyBinding {
   key: string;
@@ -63,19 +64,16 @@ export class PluginRegistry {
 
     this.plugins.set(plugin.name, plugin);
 
-    // Register commands
     if (plugin.commands) {
       for (const command of plugin.commands) {
         this.commands.set(command.name, command);
       }
     }
 
-    // Register keymap
     if (plugin.keymap) {
       this.keymap.push(...plugin.keymap);
     }
 
-    // Register toolbar items
     if (plugin.toolbar) {
       this.toolbarItems.push(...plugin.toolbar);
     }
@@ -85,21 +83,18 @@ export class PluginRegistry {
     const plugin = this.plugins.get(name);
     if (!plugin) return;
 
-    // Remove commands
     if (plugin.commands) {
       for (const command of plugin.commands) {
         this.commands.delete(command.name);
       }
     }
 
-    // Remove keymap entries
     if (plugin.keymap) {
       this.keymap = this.keymap.filter(
         kb => !plugin.keymap?.includes(kb)
       );
     }
 
-    // Remove toolbar items
     if (plugin.toolbar) {
       this.toolbarItems = this.toolbarItems.filter(
         item => !plugin.toolbar?.includes(item)
@@ -159,18 +154,79 @@ export class PluginRegistry {
   }
 }
 
-// Example: Heading Plugin
+// Bold Plugin
+export const boldPlugin: Plugin = {
+  name: 'bold',
+  commands: [
+    {
+      name: 'toggleBold',
+      execute: (state) => commands.toggleBold(state),
+      isEnabled: () => true,
+      label: 'Bold',
+      icon: 'B',
+      shortcut: 'Ctrl+B',
+    },
+  ],
+  keymap: [
+    {
+      key: 'b',
+      ctrl: true,
+      handler: (state) => {
+        commands.toggleBold(state);
+        return true;
+      },
+    },
+  ],
+  toolbar: [
+    {
+      type: 'button',
+      command: 'toggleBold',
+      label: 'Bold',
+      icon: '𝐁',
+    },
+  ],
+};
+
+// Italic Plugin
+export const italicPlugin: Plugin = {
+  name: 'italic',
+  commands: [
+    {
+      name: 'toggleItalic',
+      execute: (state) => commands.toggleItalic(state),
+      label: 'Italic',
+      icon: 'I',
+      shortcut: 'Ctrl+I',
+    },
+  ],
+  keymap: [
+    {
+      key: 'i',
+      ctrl: true,
+      handler: (state) => {
+        commands.toggleItalic(state);
+        return true;
+      },
+    },
+  ],
+  toolbar: [
+    {
+      type: 'button',
+      command: 'toggleItalic',
+      label: 'Italic',
+      icon: '𝐼',
+    },
+  ],
+};
+
+// Heading Plugin
 export const headingPlugin: Plugin = {
   name: 'heading',
   commands: [
     {
       name: 'toggleHeading',
-      execute: (state, level = 1) => {
-        // Implementation would modify state
-        return state;
-      },
-      label: 'Toggle Heading',
-      icon: 'H',
+      execute: (state, level = 1) => commands.insertHeading(state, level as number),
+      label: 'Heading',
     },
   ],
   keymap: [
@@ -179,7 +235,7 @@ export const headingPlugin: Plugin = {
       ctrl: true,
       shift: true,
       handler: (state) => {
-        // Toggle h1
+        commands.insertHeading(state, 1);
         return true;
       },
     },
@@ -188,7 +244,16 @@ export const headingPlugin: Plugin = {
       ctrl: true,
       shift: true,
       handler: (state) => {
-        // Toggle h2
+        commands.insertHeading(state, 2);
+        return true;
+      },
+    },
+    {
+      key: '3',
+      ctrl: true,
+      shift: true,
+      handler: (state) => {
+        commands.insertHeading(state, 3);
         return true;
       },
     },
@@ -206,58 +271,18 @@ export const headingPlugin: Plugin = {
   ],
 };
 
-// Bold Plugin
-export const boldPlugin: Plugin = {
-  name: 'bold',
-  commands: [
-    {
-      name: 'toggleBold',
-      execute: (state) => {
-        // Toggle bold mark on selection
-        return state;
-      },
-      isEnabled: (state) => state.selection !== null,
-      label: 'Bold',
-      icon: 'B',
-      shortcut: 'Ctrl+B',
-    },
-  ],
-  keymap: [
-    {
-      key: 'b',
-      ctrl: true,
-      handler: (state) => {
-        // Toggle bold
-        return true;
-      },
-    },
-  ],
-  toolbar: [
-    {
-      type: 'button',
-      command: 'toggleBold',
-      label: 'Bold',
-      icon: 'B',
-      isActive: (state) => {
-        // Check if selection has bold mark
-        return false;
-      },
-    },
-  ],
-};
-
 // List Plugin
 export const listPlugin: Plugin = {
   name: 'list',
   commands: [
     {
       name: 'toggleBulletList',
-      execute: (state) => state,
+      execute: (state) => commands.insertBulletList(state),
       label: 'Bullet List',
     },
     {
       name: 'toggleOrderedList',
-      execute: (state) => state,
+      execute: (state) => commands.insertOrderedList(state),
       label: 'Numbered List',
     },
   ],
@@ -266,37 +291,48 @@ export const listPlugin: Plugin = {
       key: '8',
       ctrl: true,
       shift: true,
-      handler: (state) => true,
+      handler: (state) => {
+        commands.insertBulletList(state);
+        return true;
+      },
     },
     {
       key: '7',
       ctrl: true,
       shift: true,
-      handler: (state) => true,
+      handler: (state) => {
+        commands.insertOrderedList(state);
+        return true;
+      },
     },
   ],
   toolbar: [
     {
       type: 'button',
       command: 'toggleBulletList',
-      label: 'Bullet List',
+      label: '• List',
     },
     {
       type: 'button',
       command: 'toggleOrderedList',
-      label: 'Numbered List',
+      label: '1. List',
     },
   ],
 };
 
-// Code Block Plugin
+// Code Plugin
 export const codePlugin: Plugin = {
   name: 'code',
   commands: [
     {
       name: 'toggleCodeBlock',
-      execute: (state) => state,
+      execute: (state) => commands.insertCodeBlock(state),
       label: 'Code Block',
+    },
+    {
+      name: 'toggleInlineCode',
+      execute: (state) => commands.toggleCode(state),
+      label: 'Inline Code',
     },
   ],
   keymap: [
@@ -304,7 +340,10 @@ export const codePlugin: Plugin = {
       key: 'e',
       ctrl: true,
       shift: true,
-      handler: (state) => true,
+      handler: (state) => {
+        commands.insertCodeBlock(state);
+        return true;
+      },
     },
   ],
   toolbar: [
@@ -323,20 +362,18 @@ export const linkPlugin: Plugin = {
   commands: [
     {
       name: 'insertLink',
-      execute: (state, href) => state,
+      execute: (state, href) => commands.insertLink(state, href as string),
       label: 'Insert Link',
-    },
-    {
-      name: 'removeLink',
-      execute: (state) => state,
-      label: 'Remove Link',
     },
   ],
   keymap: [
     {
       key: 'k',
       ctrl: true,
-      handler: (state) => true,
+      handler: (state) => {
+        commands.insertLink(state);
+        return true;
+      },
     },
   ],
   toolbar: [
@@ -355,43 +392,16 @@ export const tablePlugin: Plugin = {
   commands: [
     {
       name: 'insertTable',
-      execute: (state, rows = 3, cols = 3) => state,
+      execute: (state, rows = 3, cols = 3) => commands.insertTable(state, rows as number, cols as number),
       label: 'Insert Table',
-    },
-    {
-      name: 'addTableRow',
-      execute: (state) => state,
-      label: 'Add Row',
-    },
-    {
-      name: 'addTableColumn',
-      execute: (state) => state,
-      label: 'Add Column',
-    },
-    {
-      name: 'deleteTableRow',
-      execute: (state) => state,
-      label: 'Delete Row',
-    },
-    {
-      name: 'deleteTableColumn',
-      execute: (state) => state,
-      label: 'Delete Column',
     },
   ],
   toolbar: [
     {
-      type: 'dropdown',
+      type: 'button',
+      command: 'insertTable',
       label: 'Table',
-      items: [
-        { type: 'button', command: 'insertTable', label: 'Insert Table' },
-        { type: 'separator' },
-        { type: 'button', command: 'addTableRow', label: 'Add Row' },
-        { type: 'button', command: 'addTableColumn', label: 'Add Column' },
-        { type: 'separator' },
-        { type: 'button', command: 'deleteTableRow', label: 'Delete Row' },
-        { type: 'button', command: 'deleteTableColumn', label: 'Delete Column' },
-      ],
+      icon: '📊',
     },
   ],
 };

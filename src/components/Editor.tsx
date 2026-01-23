@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import type { Node } from '../editor/core/schema';
 import { defaultSchema } from '../editor/core/schema';
 import { DocumentStore } from '../editor/core/document';
-import { PluginRegistry, boldPlugin, listPlugin, headingPlugin, codePlugin, linkPlugin, tablePlugin } from '../editor/plugins/plugin';
+import { PluginRegistry, boldPlugin, italicPlugin, listPlugin, headingPlugin, codePlugin, linkPlugin, tablePlugin } from '../editor/plugins/plugin';
 import { Toolbar } from './Toolbar';
 import { SlashMenu } from './SlashMenu';
 
@@ -29,6 +29,7 @@ export const Editor: React.FC<EditorProps> = ({
   const [plugins] = useState(() => {
     const registry = new PluginRegistry();
     registry.register(boldPlugin);
+    registry.register(italicPlugin);
     registry.register(listPlugin);
     registry.register(headingPlugin);
     registry.register(codePlugin);
@@ -171,13 +172,17 @@ export const Editor: React.FC<EditorProps> = ({
       if (selection && selection.rangeCount > 0) {
         const range = selection.getRangeAt(0);
         const rect = range.getBoundingClientRect();
-        setSlashMenuPosition({
-          top: rect.bottom + window.scrollY,
-          left: rect.left + window.scrollX,
-        });
-        setShowSlashMenu(true);
-        e.preventDefault();
-        return;
+        const editorRect = editorRef.current?.getBoundingClientRect();
+        
+        if (editorRect) {
+          setSlashMenuPosition({
+            top: rect.bottom - editorRect.top + 5,
+            left: rect.left - editorRect.left,
+          });
+          setShowSlashMenu(true);
+          e.preventDefault();
+          return;
+        }
       }
     }
 
@@ -192,18 +197,10 @@ export const Editor: React.FC<EditorProps> = ({
     const handled = plugins.handleKeyDown(e.nativeEvent, state);
     if (handled) {
       e.preventDefault();
+      // Force re-render to update state
+      setState(store.getState());
     }
-
-    // Basic editing
-    if (e.key === 'Enter' && !e.shiftKey) {
-      // Insert new paragraph
-      e.preventDefault();
-    }
-
-    if (e.key === 'Backspace') {
-      // Handle deletion
-    }
-  }, [readOnly, plugins, state, showSlashMenu]);
+  }, [readOnly, plugins, state, showSlashMenu, store]);
 
   // Handle input
   const handleInput = useCallback((e: React.FormEvent) => {
@@ -235,7 +232,7 @@ export const Editor: React.FC<EditorProps> = ({
   }, [readOnly]);
 
   return (
-    <div className={`editor-container ${className}`}>
+    <div className={`editor-container relative ${className}`}>
       {!readOnly && (
         <Toolbar 
           plugins={plugins}
@@ -267,11 +264,13 @@ export const Editor: React.FC<EditorProps> = ({
           focus:ring-2
           focus:ring-blue-500
           ${readOnly ? 'bg-gray-50' : 'bg-white'}
+          prose prose-sm max-w-none
         `}
         role="textbox"
         aria-label="Rich text editor"
         aria-multiline="true"
         aria-readonly={readOnly}
+        data-placeholder={!readOnly ? "Type '/' for commands..." : undefined}
       >
         {renderNode(state.doc)}
       </div>
@@ -286,8 +285,13 @@ export const Editor: React.FC<EditorProps> = ({
               store.setState(() => newState);
             }
             setShowSlashMenu(false);
+            // Refocus editor
+            editorRef.current?.focus();
           }}
-          onClose={() => setShowSlashMenu(false)}
+          onClose={() => {
+            setShowSlashMenu(false);
+            editorRef.current?.focus();
+          }}
         />
       )}
 

@@ -23,6 +23,11 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
 }
+@layer utilities {
+  .border-border {
+    border-color: var(--editor-border);
+  }
+}
 
 @layer base {
   * {
