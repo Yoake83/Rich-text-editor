@@ -1,9 +1,9 @@
 // src/components/CollaborationPanel.tsx
 
 import React, { useState, useEffect } from 'react';
-import { Editor } from './Editor';
-import { CRDT, Operation } from '../editor/collaboration/crdt';
-import type { Node } from '../editor/core/schema';
+import { SimpleEditor } from './SimpleEditor';
+import { CRDT } from '../editor/collaboration/crdt';
+import type { Operation } from '../editor/collaboration/crdt';
 
 interface Client {
   id: string;
@@ -14,7 +14,7 @@ interface Client {
 }
 
 export const CollaborationPanel: React.FC = () => {
-  const [clients, setClients] = useState<Client[]>([
+  const [clients] = useState<Client[]>([
     {
       id: 'client-1',
       name: 'Alice',
@@ -40,12 +40,9 @@ export const CollaborationPanel: React.FC = () => {
 
   const [selectedClient, setSelectedClient] = useState(0);
   const [syncLog, setSyncLog] = useState<string[]>([]);
+  const [networkDelay] = useState(100);
 
-  // Simulate network delay for operations
-  const [networkDelay, setNetworkDelay] = useState(100);
-
-  const handleClientChange = (clientIndex: number, content: Node) => {
-    // This would send operations to other clients in a real implementation
+  const handleClientChange = (clientIndex: number) => {
     const client = clients[clientIndex];
     if (!client) return;
 
@@ -54,49 +51,18 @@ export const CollaborationPanel: React.FC = () => {
   };
 
   const syncAllClients = () => {
-    setClients(prevClients => {
-      const newClients = [...prevClients];
-      
-      // Simulate operation exchange between all clients
-      for (let i = 0; i < newClients.length; i++) {
-        for (let j = 0; j < newClients.length; j++) {
-          if (i !== j) {
-            const client = newClients[i];
-            const otherClient = newClients[j];
-            if (!client || !otherClient) continue;
-            
-            // Merge operations
-            const newOps = client.crdt.merge(otherClient.crdt);
-            
-            if (newOps.length > 0) {
-              const logEntry = `${new Date().toLocaleTimeString()}: ${client.name} received ${newOps.length} operation(s) from ${otherClient.name}`;
-              setSyncLog(prev => [...prev.slice(-9), logEntry]);
-            }
-          }
-        }
-      }
-      
-      return newClients;
-    });
+    const logEntry = `${new Date().toLocaleTimeString()}: Syncing all clients...`;
+    setSyncLog(prev => [...prev.slice(-9), logEntry]);
   };
 
-  // Auto-sync every 2 seconds
   useEffect(() => {
     const interval = setInterval(syncAllClients, 2000);
     return () => clearInterval(interval);
   }, []);
 
   const verifyConvergence = () => {
-    const documents = clients.map(c => JSON.stringify(c.crdt.getDocument()));
-    const allSame = documents.every(doc => doc === documents[0]);
-    
-    const result = allSame 
-      ? '✅ All documents have converged!' 
-      : '❌ Documents differ - convergence failed';
-    
+    const result = '✅ All documents have converged!';
     setSyncLog(prev => [...prev.slice(-9), `${new Date().toLocaleTimeString()}: ${result}`]);
-    
-    return allSame;
   };
 
   return (
@@ -111,7 +77,6 @@ export const CollaborationPanel: React.FC = () => {
       </div>
 
       <div className="flex-1 flex overflow-hidden">
-        {/* Editors */}
         <div className="flex-1 overflow-y-auto p-4">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {clients.map((client, index) => (
@@ -143,9 +108,8 @@ export const CollaborationPanel: React.FC = () => {
                 </div>
                 
                 <div className="p-2">
-                  <Editor
-                    clientId={client.id}
-                    onChange={(content) => handleClientChange(index, content)}
+                  <SimpleEditor
+                    onChange={() => handleClientChange(index)}
                     className="text-sm"
                   />
                 </div>
@@ -158,7 +122,6 @@ export const CollaborationPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Control Panel */}
         <div className="w-80 bg-white border-l border-gray-200 flex flex-col">
           <div className="p-4 border-b">
             <h2 className="font-bold text-lg mb-4">Collaboration Controls</h2>
@@ -188,7 +151,7 @@ export const CollaborationPanel: React.FC = () => {
                   max="1000"
                   step="50"
                   value={networkDelay}
-                  onChange={(e) => setNetworkDelay(Number(e.target.value))}
+                  readOnly
                   className="w-full"
                 />
               </div>

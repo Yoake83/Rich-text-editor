@@ -1,13 +1,20 @@
 // src/components/SimpleEditor.tsx
 
 import React, { useRef, useState, useEffect } from 'react';
-import * as commands from '../editor/core/commands';
-import type { EditorState } from '../editor/core/document';
 
 interface SimpleEditorProps {
   className?: string;
   readOnly?: boolean;
   onChange?: (html: string) => void;
+}
+
+interface ToolbarCommand {
+  name: string;
+  icon: string;
+  shortcut?: string;
+  action?: () => void;
+  isDropdown?: boolean;
+  items?: Array<{ name: string; action: () => void }>;
 }
 
 export const SimpleEditor: React.FC<SimpleEditorProps> = ({
@@ -18,29 +25,16 @@ export const SimpleEditor: React.FC<SimpleEditorProps> = ({
   const editorRef = useRef<HTMLDivElement>(null);
   const [showSlashMenu, setShowSlashMenu] = useState(false);
   const [slashMenuPos, setSlashMenuPos] = useState({ top: 0, left: 0 });
-
-  // Toolbar commands
-  const toolbarCommands = [
-    { name: 'Bold', icon: '𝐁', shortcut: 'Ctrl+B', action: () => document.execCommand('bold') },
-    { name: 'Italic', icon: '𝐼', shortcut: 'Ctrl+I', action: () => document.execCommand('italic') },
-    { name: 'Bullet List', icon: '•', action: () => document.execCommand('insertUnorderedList') },
-    { name: 'Numbered List', icon: '1.', action: () => document.execCommand('insertOrderedList') },
-    { 
-      name: 'Heading', 
-      icon: 'H', 
-      isDropdown: true,
-      items: [
-        { name: 'Heading 1', action: () => document.execCommand('formatBlock', false, 'h1') },
-        { name: 'Heading 2', action: () => document.execCommand('formatBlock', false, 'h2') },
-        { name: 'Heading 3', action: () => document.execCommand('formatBlock', false, 'h3') },
-      ]
-    },
-    { name: 'Code', icon: '</>', action: () => insertCodeBlock() },
-    { name: 'Link', icon: '🔗', action: () => insertLink() },
-    { name: 'Table', icon: '📊', action: () => insertTable() },
-  ];
-
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => setOpenDropdown(null);
+    if (openDropdown) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [openDropdown]);
 
   const insertCodeBlock = () => {
     const selection = window.getSelection();
@@ -57,11 +51,11 @@ export const SimpleEditor: React.FC<SimpleEditorProps> = ({
     range.deleteContents();
     range.insertNode(pre);
     
-    // Move cursor after
-    range.setStartAfter(pre);
-    range.collapse(true);
+    const newRange = document.createRange();
+    newRange.setStartAfter(pre);
+    newRange.collapse(true);
     selection.removeAllRanges();
-    selection.addRange(range);
+    selection.addRange(newRange);
   };
 
   const insertLink = () => {
@@ -96,6 +90,27 @@ export const SimpleEditor: React.FC<SimpleEditorProps> = ({
       range.insertNode(table);
     }
   };
+
+  // Toolbar commands - defined after helper functions
+  const toolbarCommands: ToolbarCommand[] = [
+    { name: 'Bold', icon: '𝐁', shortcut: 'Ctrl+B', action: () => document.execCommand('bold') },
+    { name: 'Italic', icon: '𝐼', shortcut: 'Ctrl+I', action: () => document.execCommand('italic') },
+    { name: 'Bullet List', icon: '•', action: () => document.execCommand('insertUnorderedList') },
+    { name: 'Numbered List', icon: '1.', action: () => document.execCommand('insertOrderedList') },
+    { 
+      name: 'Heading', 
+      icon: 'H', 
+      isDropdown: true,
+      items: [
+        { name: 'Heading 1', action: () => document.execCommand('formatBlock', false, 'h1') },
+        { name: 'Heading 2', action: () => document.execCommand('formatBlock', false, 'h2') },
+        { name: 'Heading 3', action: () => document.execCommand('formatBlock', false, 'h3') },
+      ]
+    },
+    { name: 'Code', icon: '</>', action: () => insertCodeBlock() },
+    { name: 'Link', icon: '🔗', action: () => insertLink() },
+    { name: 'Table', icon: '📊', action: () => insertTable() },
+  ];
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (readOnly) return;
@@ -171,23 +186,30 @@ export const SimpleEditor: React.FC<SimpleEditorProps> = ({
               <div key={idx} className="relative">
                 <button
                   type="button"
-                  onClick={() => setOpenDropdown(openDropdown === cmd.name ? null : cmd.name)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenDropdown(openDropdown === cmd.name ? null : cmd.name);
+                  }}
                   className="px-3 py-1.5 text-sm font-bold rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 flex items-center gap-1"
                   title={cmd.name}
+                  aria-label={cmd.name}
+                  aria-expanded={openDropdown === cmd.name}
+                  aria-haspopup="true"
                 >
                   <span>{cmd.icon}</span>
                   <span className="text-xs">▼</span>
                 </button>
-                {openDropdown === cmd.name && (
-                  <div className="absolute top-full left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg min-w-[150px] z-10 py-1">
-                    {cmd.items?.map((item, i) => (
+                {openDropdown === cmd.name && cmd.items && (
+                  <div className="absolute top-full left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg min-w-[150px] z-20 py-1">
+                    {cmd.items.map((item, i) => (
                       <button
                         key={i}
                         type="button"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           item.action();
                           setOpenDropdown(null);
-                          editorRef.current?.focus();
+                          setTimeout(() => editorRef.current?.focus(), 0);
                         }}
                         className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 focus:outline-none focus:bg-gray-100"
                       >
@@ -201,9 +223,12 @@ export const SimpleEditor: React.FC<SimpleEditorProps> = ({
               <button
                 key={idx}
                 type="button"
-                onClick={() => {
-                  cmd.action();
-                  editorRef.current?.focus();
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (cmd.action) {
+                    cmd.action();
+                  }
+                  setTimeout(() => editorRef.current?.focus(), 0);
                 }}
                 className="px-3 py-1.5 text-base font-bold rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                 title={`${cmd.name}${cmd.shortcut ? ` (${cmd.shortcut})` : ''}`}

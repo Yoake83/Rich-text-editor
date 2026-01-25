@@ -4,13 +4,15 @@ import type { Node, Schema } from '../core/schema';
 import type { EditorState } from '../core/document';
 import * as commands from '../core/commands';
 
+/* ===================== TYPES ===================== */
+
 export interface KeyBinding {
   key: string;
   shift?: boolean;
   ctrl?: boolean;
   alt?: boolean;
   meta?: boolean;
-  handler: (state: EditorState) => boolean;
+  handler: (state: EditorState) => EditorState | null;
 }
 
 export interface Command {
@@ -40,368 +42,191 @@ export interface Plugin {
     nodes?: Array<{ type: string; spec: unknown }>;
     marks?: Array<{ type: string; spec: unknown }>;
   };
-  onInit?: (schema: Schema) => void;
-  onDestroy?: () => void;
 }
 
-export class PluginRegistry {
-  private plugins: Map<string, Plugin>;
-  private commands: Map<string, Command>;
-  private keymap: KeyBinding[];
-  private toolbarItems: ToolbarItem[];
+/* ===================== REGISTRY ===================== */
 
-  constructor() {
-    this.plugins = new Map();
-    this.commands = new Map();
-    this.keymap = [];
-    this.toolbarItems = [];
-  }
+export class PluginRegistry {
+  private commands = new Map<string, Command>();
+  private keymap: KeyBinding[] = [];
+  private toolbarItems: ToolbarItem[] = [];
 
   register(plugin: Plugin): void {
-    if (this.plugins.has(plugin.name)) {
-      throw new Error(`Plugin ${plugin.name} already registered`);
-    }
-
-    this.plugins.set(plugin.name, plugin);
-
-    if (plugin.commands) {
-      for (const command of plugin.commands) {
-        this.commands.set(command.name, command);
-      }
-    }
-
-    if (plugin.keymap) {
-      this.keymap.push(...plugin.keymap);
-    }
-
-    if (plugin.toolbar) {
-      this.toolbarItems.push(...plugin.toolbar);
-    }
+    plugin.commands?.forEach(cmd => this.commands.set(cmd.name, cmd));
+    plugin.keymap?.forEach(kb => this.keymap.push(kb));
+    plugin.toolbar?.forEach(item => this.toolbarItems.push(item));
   }
 
-  unregister(name: string): void {
-    const plugin = this.plugins.get(name);
-    if (!plugin) return;
-
-    if (plugin.commands) {
-      for (const command of plugin.commands) {
-        this.commands.delete(command.name);
-      }
-    }
-
-    if (plugin.keymap) {
-      this.keymap = this.keymap.filter(
-        kb => !plugin.keymap?.includes(kb)
-      );
-    }
-
-    if (plugin.toolbar) {
-      this.toolbarItems = this.toolbarItems.filter(
-        item => !plugin.toolbar?.includes(item)
-      );
-    }
-
-    this.plugins.delete(name);
+  executeCommand(name: string, state: EditorState, ...args: unknown[]) {
+    const cmd = this.commands.get(name);
+    if (!cmd) return null;
+    if (cmd.isEnabled && !cmd.isEnabled(state)) return null;
+    return cmd.execute(state, ...args);
   }
 
-  getCommand(name: string): Command | undefined {
-    return this.commands.get(name);
-  }
-
-  executeCommand(name: string, state: EditorState, ...args: unknown[]): EditorState | null {
-    const command = this.commands.get(name);
-    if (!command) return null;
-
-    if (command.isEnabled && !command.isEnabled(state)) {
-      return null;
-    }
-
-    return command.execute(state, ...args);
-  }
-
-  handleKeyDown(event: KeyboardEvent, state: EditorState): boolean {
+  handleKeyDown(event: KeyboardEvent, state: EditorState): EditorState | null {
     for (const binding of this.keymap) {
-      if (this.matchesKeyBinding(event, binding)) {
-        const handled = binding.handler(state);
-        if (handled) {
-          event.preventDefault();
-          return true;
-        }
+      if (this.match(event, binding)) {
+        event.preventDefault();
+        return binding.handler(state);
       }
     }
-    return false;
+    return null;
   }
 
-  private matchesKeyBinding(event: KeyboardEvent, binding: KeyBinding): boolean {
-    if (event.key.toLowerCase() !== binding.key.toLowerCase()) {
-      return false;
-    }
-
-    if (!!binding.shift !== event.shiftKey) return false;
-    if (!!binding.ctrl !== event.ctrlKey) return false;
-    if (!!binding.alt !== event.altKey) return false;
-    if (!!binding.meta !== event.metaKey) return false;
-
-    return true;
+  private match(e: KeyboardEvent, b: KeyBinding) {
+    return (
+      e.key.toLowerCase() === b.key.toLowerCase() &&
+      (!!b.shift === e.shiftKey) &&
+      (!!b.ctrl === e.ctrlKey) &&
+      (!!b.alt === e.altKey) &&
+      (!!b.meta === e.metaKey)
+    );
   }
 
-  getToolbarItems(): ToolbarItem[] {
+  getToolbarItems() {
     return this.toolbarItems;
   }
 
-  getAllCommands(): Command[] {
-    return Array.from(this.commands.values());
+  getAllCommands() {
+    return [...this.commands.values()];
   }
 }
 
-// Bold Plugin
+/* ===================== BOLD ===================== */
+
 export const boldPlugin: Plugin = {
   name: 'bold',
-  commands: [
-    {
-      name: 'toggleBold',
-      execute: (state) => commands.toggleBold(state),
-      isEnabled: () => true,
-      label: 'Bold',
-      icon: 'B',
-      shortcut: 'Ctrl+B',
-    },
-  ],
-  keymap: [
-    {
-      key: 'b',
-      ctrl: true,
-      handler: (state) => {
-        commands.toggleBold(state);
-        return true;
-      },
-    },
-  ],
-  toolbar: [
-    {
-      type: 'button',
-      command: 'toggleBold',
-      label: 'Bold',
-      icon: '𝐁',
-    },
-  ],
+  commands: [{
+    name: 'bold',
+    execute: (state) => commands.toggleBold(state),
+  }],
+  keymap: [{
+    key: 'b',
+    ctrl: true,
+    handler: (state) => commands.toggleBold(state),
+  }],
+  toolbar: [{
+    type: 'button',
+    command: 'bold',
+    label: 'Bold',
+    icon: '𝐁',
+  }],
 };
 
-// Italic Plugin
+/* ===================== ITALIC ===================== */
+
 export const italicPlugin: Plugin = {
   name: 'italic',
-  commands: [
-    {
-      name: 'toggleItalic',
-      execute: (state) => commands.toggleItalic(state),
-      label: 'Italic',
-      icon: 'I',
-      shortcut: 'Ctrl+I',
-    },
-  ],
-  keymap: [
-    {
-      key: 'i',
-      ctrl: true,
-      handler: (state) => {
-        commands.toggleItalic(state);
-        return true;
-      },
-    },
-  ],
-  toolbar: [
-    {
-      type: 'button',
-      command: 'toggleItalic',
-      label: 'Italic',
-      icon: '𝐼',
-    },
-  ],
+  commands: [{
+    name: 'italic',
+    execute: (state) => commands.toggleItalic(state),
+  }],
+  keymap: [{
+    key: 'i',
+    ctrl: true,
+    handler: (state) => commands.toggleItalic(state),
+  }],
+  toolbar: [{
+    type: 'button',
+    command: 'italic',
+    label: 'Italic',
+    icon: '𝐼',
+  }],
 };
 
-// Heading Plugin
+/* ===================== HEADINGS ===================== */
+
 export const headingPlugin: Plugin = {
   name: 'heading',
   commands: [
-    {
-      name: 'toggleHeading',
-      execute: (state, level = 1) => commands.insertHeading(state, level as number),
-      label: 'Heading',
-    },
+    { name: 'h1', execute: (s) => commands.insertHeading(s, 1) },
+    { name: 'h2', execute: (s) => commands.insertHeading(s, 2) },
+    { name: 'h3', execute: (s) => commands.insertHeading(s, 3) },
   ],
-  keymap: [
-    {
-      key: '1',
-      ctrl: true,
-      shift: true,
-      handler: (state) => {
-        commands.insertHeading(state, 1);
-        return true;
-      },
-    },
-    {
-      key: '2',
-      ctrl: true,
-      shift: true,
-      handler: (state) => {
-        commands.insertHeading(state, 2);
-        return true;
-      },
-    },
-    {
-      key: '3',
-      ctrl: true,
-      shift: true,
-      handler: (state) => {
-        commands.insertHeading(state, 3);
-        return true;
-      },
-    },
-  ],
-  toolbar: [
-    {
-      type: 'dropdown',
-      label: 'Heading',
-      items: [
-        { type: 'button', command: 'toggleHeading', label: 'Heading 1' },
-        { type: 'button', command: 'toggleHeading', label: 'Heading 2' },
-        { type: 'button', command: 'toggleHeading', label: 'Heading 3' },
-      ],
-    },
-  ],
+  toolbar: [{
+    type: 'dropdown',
+    label: 'Heading',
+    items: [
+      { type: 'button', command: 'h1', label: 'Heading 1' },
+      { type: 'button', command: 'h2', label: 'Heading 2' },
+      { type: 'button', command: 'h3', label: 'Heading 3' },
+    ],
+  }],
 };
 
-// List Plugin
+/* ===================== LISTS ===================== */
+
 export const listPlugin: Plugin = {
   name: 'list',
   commands: [
-    {
-      name: 'toggleBulletList',
-      execute: (state) => commands.insertBulletList(state),
-      label: 'Bullet List',
-    },
-    {
-      name: 'toggleOrderedList',
-      execute: (state) => commands.insertOrderedList(state),
-      label: 'Numbered List',
-    },
+    { name: 'bulletList', execute: (s) => commands.insertBulletList(s) },
+    { name: 'orderedList', execute: (s) => commands.insertOrderedList(s) },
   ],
   keymap: [
     {
       key: '8',
       ctrl: true,
       shift: true,
-      handler: (state) => {
-        commands.insertBulletList(state);
-        return true;
-      },
+      handler: (s) => commands.insertBulletList(s),
     },
     {
       key: '7',
       ctrl: true,
       shift: true,
-      handler: (state) => {
-        commands.insertOrderedList(state);
-        return true;
-      },
+      handler: (s) => commands.insertOrderedList(s),
     },
   ],
   toolbar: [
-    {
-      type: 'button',
-      command: 'toggleBulletList',
-      label: '• List',
-    },
-    {
-      type: 'button',
-      command: 'toggleOrderedList',
-      label: '1. List',
-    },
+    { type: 'button', command: 'bulletList', label: '• List' },
+    { type: 'button', command: 'orderedList', label: '1. List' },
   ],
 };
 
-// Code Plugin
+/* ===================== CODE ===================== */
+
 export const codePlugin: Plugin = {
   name: 'code',
-  commands: [
-    {
-      name: 'toggleCodeBlock',
-      execute: (state) => commands.insertCodeBlock(state),
-      label: 'Code Block',
-    },
-    {
-      name: 'toggleInlineCode',
-      execute: (state) => commands.toggleCode(state),
-      label: 'Inline Code',
-    },
-  ],
-  keymap: [
-    {
-      key: 'e',
-      ctrl: true,
-      shift: true,
-      handler: (state) => {
-        commands.insertCodeBlock(state);
-        return true;
-      },
-    },
-  ],
-  toolbar: [
-    {
-      type: 'button',
-      command: 'toggleCodeBlock',
-      label: 'Code',
-      icon: '</>',
-    },
-  ],
+  commands: [{
+    name: 'codeBlock',
+    execute: (s) => commands.insertCodeBlock(s),
+  }],
+  toolbar: [{
+    type: 'button',
+    command: 'codeBlock',
+    label: 'Code',
+    icon: '</>',
+  }],
 };
 
-// Link Plugin
+/* ===================== LINK ===================== */
+
 export const linkPlugin: Plugin = {
   name: 'link',
-  commands: [
-    {
-      name: 'insertLink',
-      execute: (state, href) => commands.insertLink(state, href as string),
-      label: 'Insert Link',
-    },
-  ],
-  keymap: [
-    {
-      key: 'k',
-      ctrl: true,
-      handler: (state) => {
-        commands.insertLink(state);
-        return true;
-      },
-    },
-  ],
-  toolbar: [
-    {
-      type: 'button',
-      command: 'insertLink',
-      label: 'Link',
-      icon: '🔗',
-    },
-  ],
+  commands: [{
+    name: 'link',
+    execute: (s) => commands.insertLink(s),
+  }],
+  toolbar: [{
+    type: 'button',
+    command: 'link',
+    label: 'Link',
+    icon: '🔗',
+  }],
 };
 
-// Table Plugin
+/* ===================== TABLE ===================== */
+
 export const tablePlugin: Plugin = {
   name: 'table',
-  commands: [
-    {
-      name: 'insertTable',
-      execute: (state, rows = 3, cols = 3) => commands.insertTable(state, rows as number, cols as number),
-      label: 'Insert Table',
-    },
-  ],
-  toolbar: [
-    {
-      type: 'button',
-      command: 'insertTable',
-      label: 'Table',
-      icon: '📊',
-    },
-  ],
+  commands: [{
+    name: 'table',
+    execute: (s) => commands.insertTable(s, 3, 3),
+  }],
+  toolbar: [{
+    type: 'button',
+    command: 'table',
+    label: 'Table',
+    icon: '📊',
+  }],
 };

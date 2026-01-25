@@ -1,6 +1,6 @@
 // src/stories/Editor.stories.tsx
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { SimpleEditor } from '../components/SimpleEditor';
 import { CollaborationPanel } from '../components/CollaborationPanel';

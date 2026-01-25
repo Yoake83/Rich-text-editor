@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+
+import { useState } from 'react';
 import { SimpleEditor } from './components/SimpleEditor';
 import { CollaborationPanel } from './components/CollaborationPanel';
 
 function App() {
   const [mode, setMode] = useState<'single' | 'collab'>('single');
-  const [content, setContent] = useState<string>('');
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -54,7 +54,7 @@ function App() {
         {mode === 'single' ? (
           <div className="space-y-6">
             <div className="bg-white rounded-lg shadow-sm p-6">
-              <SimpleEditor onChange={setContent} />
+              <SimpleEditor />
             </div>
 
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">

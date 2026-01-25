@@ -23,11 +23,6 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
 }
-@layer utilities {
-  .border-border {
-    border-color: var(--editor-border);
-  }
-}
 
 @layer base {
   * {
@@ -89,6 +84,119 @@
   color: var(--editor-placeholder);
   pointer-events: none;
   position: absolute;
+  opacity: 0.5;
+}
+
+.editor-content:focus[data-placeholder]:empty:before {
+  opacity: 0.3;
+}
+
+/* Make empty paragraphs visible */
+.editor-content p:empty:before {
+  content: '\200B';
+}
+
+/* Prose styling for better typography */
+.editor-content.prose {
+  color: var(--editor-text);
+}
+
+.editor-content.prose p {
+  margin-bottom: 1rem;
+  line-height: 1.75;
+}
+
+.editor-content.prose h1 {
+  font-size: 2.5rem;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.editor-content.prose h2 {
+  font-size: 2rem;
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.editor-content.prose h3 {
+  font-size: 1.5rem;
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.editor-content.prose ul {
+  list-style-type: disc;
+  margin-left: 2rem;
+  margin-bottom: 1rem;
+  padding-left: 0.5rem;
+}
+
+.editor-content.prose ol {
+  list-style-type: decimal;
+  margin-left: 2rem;
+  margin-bottom: 1rem;
+  padding-left: 0.5rem;
+}
+
+.editor-content.prose li {
+  margin-bottom: 0.5rem;
+  line-height: 1.75;
+}
+
+.editor-content.prose code {
+  background-color: #f3f4f6;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  font-family: 'Monaco', 'Menlo', monospace;
+}
+
+.editor-content.prose pre {
+  background-color: #1f2937;
+  color: #f3f4f6;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.editor-content.prose pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.editor-content.prose a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.editor-content.prose a:hover {
+  color: #1d4ed8;
+}
+
+.editor-content.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.editor-content.prose th,
+.editor-content.prose td {
+  border: 1px solid #d1d5db;
+  padding: 0.5rem 1rem;
+  text-align: left;
+}
+
+.editor-content.prose th {
+  background-color: #f3f4f6;
+  font-weight: 600;
 }
 
 /* High contrast mode support */

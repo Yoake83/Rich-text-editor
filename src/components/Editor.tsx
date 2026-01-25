@@ -109,7 +109,6 @@ export const Editor: React.FC<EditorProps> = ({
       
       case 'heading': {
         const level = (node.attrs?.['level'] as number) || 1;
-        const Tag = `h${level}` as const;
         const sizeClass = {
           1: 'text-4xl',
           2: 'text-3xl',
@@ -119,13 +118,18 @@ export const Editor: React.FC<EditorProps> = ({
           6: 'text-base',
         }[level] || 'text-xl';
         
-        return <Tag className={`${sizeClass} font-bold mb-4 mt-6`}>{children}</Tag>;
+        const HeadingTag = `h${level}` as keyof JSX.IntrinsicElements;
+        return React.createElement(HeadingTag, {
+          className: `${sizeClass} font-bold mb-4 mt-6`
+        }, children);
       }
       
       case 'list': {
-        const Tag = node.attrs?.['ordered'] ? 'ol' : 'ul';
+        const ListTag = (node.attrs?.['ordered'] ? 'ol' : 'ul') as keyof JSX.IntrinsicElements;
         const listStyle = node.attrs?.['ordered'] ? 'list-decimal' : 'list-disc';
-        return <Tag className={`ml-6 mb-4 ${listStyle}`}>{children}</Tag>;
+        return React.createElement(ListTag, {
+          className: `ml-6 mb-4 ${listStyle}`
+        }, children);
       }
       
       case 'listItem':
@@ -149,12 +153,10 @@ export const Editor: React.FC<EditorProps> = ({
         return <tr>{children}</tr>;
       
       case 'tableCell': {
-        const Tag = node.attrs?.['header'] ? 'th' : 'td';
-        return (
-          <Tag className="border border-gray-300 px-4 py-2 text-left">
-            {children}
-          </Tag>
-        );
+        const CellTag = (node.attrs?.['header'] ? 'th' : 'td') as keyof JSX.IntrinsicElements;
+        return React.createElement(CellTag, {
+          className: 'border border-gray-300 px-4 py-2 text-left'
+        }, children);
       }
       
       default:
